@@ -191,20 +191,22 @@ def build():
     chart_top = top
     figure_page = PdfReader(OUT / "figures/supplement_plot.pdf").pages[0]
     chart_bottom = chart_top - float(figure_page.mediabox.height)
-    top = paragraph(c, "Teal points are Pareto efficient. Dashed lines mark the four budgets. "
-                    "The connecting line is a visual guide; nearby points may overlap.",
-                    chart_bottom-3, 10, 12)-8
-    top = paragraph(c, "Including the inconsistent record changes the frontier from 14 to 9; "
-                    "a 12-month snapshot window gives 13. Full sensitivity checks are in the repository.",
-                    top, 10.3, 13)-5
-    top = paragraph(c, "Prices are historical source estimates from different dates. Run-cost normalization "
-                    "could not be independently reconstructed. Shared model families and benchmark "
-                    "uncertainty limit interpretation.", top, 10.3, 13)-7
+    top = paragraph(c, "Teal points are efficient; dashed lines show budgets. Lines guide the eye; "
+                    "some points overlap.", chart_bottom-3, 10, 12)-3
+    top = paragraph(c, "Including the flagged row gives rho = 0.748 and 9 frontier points "
+                    "(14 + 1 - 6 = 9): it dominates six prior frontier points. The 12-month window gives "
+                    "n = 71, rho = 0.787, and 13 frontier points.",
+                    top, 10.3, 13)-3
+    top = paragraph(c, "Prices are historical estimates from different dates; run-cost normalization "
+                    "was not independently reconstructed. Shared model families and score uncertainty "
+                    "limit interpretation.", top, 10.3, 13)-3
     top = paragraph(c, '<b>Data:</b> <link href="https://huggingface.co/datasets/anonymous-noname/econ_eval">'
                     'econ_eval</link>, revision 5e04088 (downloaded Dec. 7, 2026); upstream '
                     '<link href="https://epoch.ai/benchmarks">Epoch AI</link> and '
                     '<link href="https://artificialanalysis.ai/">Artificial Analysis</link>. '
-                    'Publication status is not independently established.', top, 9.3, 11.5)-4
+                    'Publication status is not independently established. Two score spot-checks match '
+                    'Epoch AI: Llama 4 Maverick (67.0%) and Qwen3 235B (70.7%); see source notes.',
+                    top, 9.3, 11.5)-4
     top = paragraph(c, "AI assistance: code development, analysis checks, and layout.", top, 9.3, 11.5)
     if top < 27:
         raise ValueError(f"Page 2 overflow: {top}")

@@ -29,7 +29,13 @@
     "budget_section_outputs_appear_once",
     "syntax_highlighting_preserves_copyable_code",
     "complete_conversions_and_choose_call_in_pdf",
-    "notebook_style_pdf_replaces_report_layout"
+    "notebook_style_pdf_replaces_report_layout",
+    "visible_scatter_plot_and_log_axis_code",
+    "fixed_width_budget_columns_aligned",
+    "category_dtype_preserved",
+    "sensitivity_values_and_frontier_equation_in_pdf",
+    "qwen_and_gpt_label_boxes_clear_of_points",
+    "100_dollar_tick_inside_figure_and_page"
   ],
   "pdf_design": {
     "title": "LLM Cost-Performance Analysis",
@@ -43,6 +49,6 @@
     ],
     "footer": false,
     "layout": "code followed by actual cell output",
-    "figure_style": "Annotated scatter with teal Pareto frontier, model labels and budget guides"
+    "figure_style": "Annotated teal frontier; Qwen3 and GPT-5.2 labels above points; right tick verified"
   }
 }

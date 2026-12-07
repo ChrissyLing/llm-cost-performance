@@ -10,12 +10,19 @@ from analysis import OUT, run
 def make_plot(df):
     frontier = df.loc[df["pareto"]].sort_values("cost")
     dominated = df.loc[~df["pareto"]]
-    fig, ax = plt.subplots(figsize=(7.4, 3.4))
-    ax.scatter(dominated["cost"], dominated["score"], s=14,
-               color="#A4B2C2", label=f"Dominated ({len(dominated)})")
-    ax.plot(frontier["cost"], frontier["score"], "o-", color="#007F78",
-            markersize=4, linewidth=1, label=f"Efficient ({len(frontier)})")
-    ax.set(xscale="log", xlim=(0.003, 100), ylim=(0, 108),
+    fig, ax = plt.subplots(figsize=(7.4, 2.7))
+    ax.scatter(dominated.cost, dominated.score, color="#A4B2C2", s=14)
+    ax.plot(frontier.cost, frontier.score, "o-", color="#007F78")
+    ax.set_xscale("log")
+    finish_plot(ax, df, frontier)
+    return fig
+
+
+def finish_plot(ax, df, frontier):
+    """Add model labels, budget guides and axis formatting."""
+    ax.collections[0].set_label(f"Dominated ({len(df)-len(frontier)})")
+    ax.lines[0].set(label=f"Efficient ({len(frontier)})", markersize=4, linewidth=1)
+    ax.set(xlim=(0.003, 100), ylim=(0, 125),
            xlabel="Estimated USD per full GPQA-Diamond run (log scale)",
            ylabel="Accuracy (%)")
     for budget in [0.1, 1, 10, 30]:
@@ -32,10 +39,10 @@ def make_plot(df):
     ax.yaxis.label.set_size(8)
     labels = {
         "Llama 4 Maverick": (5, -16, "Llama 4 Maverick"),
-        "Qwen3 235B A22B 2507 (Reasoning)": (-28, -26, "Qwen3 235B 2507"),
+        "Qwen3 235B A22B 2507 (Reasoning)": (-60, 18, "Qwen3 235B 2507"),
         "deepseek-reasoner": (-25, 16, "deepseek-reasoner"),
-        "gpt-5.2-2025-12-11_high": (-85, -24, "GPT-5.2 (high)"),
-        "gemini-3.1-pro-preview": (-10, 15, "Gemini 3.1 Pro preview"),
+        "gpt-5.2-2025-12-11_high": (-62, 24, "GPT-5.2 (high)"),
+        "gemini-3.1-pro-preview": (-10, 8, "Gemini 3.1 Pro preview"),
     }
     for _, row in frontier.iterrows():
         if row["model"] not in labels:
@@ -46,8 +53,7 @@ def make_plot(df):
                     ha="right" if row["model"] == "gemini-3.1-pro-preview" else "left",
                     arrowprops={"arrowstyle": "-", "color": "#8091A2", "lw": 0.5})
     ax.legend(loc="upper left", fontsize=7, frameon=False, ncol=2)
-    fig.tight_layout(pad=0.7)
-    return fig
+    ax.figure.tight_layout(pad=1.0)
 
 
 def save_plot(df):

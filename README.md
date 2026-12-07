@@ -67,8 +67,8 @@ The PDF and `programming_supplement.ipynb` are generated from the `# %%` cells i
 `supplement_code.py`. The PDF presents each cell next to its actual output. It
 embeds JetBrains Mono Regular, distributed with its SIL Open Font License in
 `assets/fonts/`. The unmodified font is included so the layout can be reproduced.
-The visualization retains the annotated teal frontier and budget guides; its cell
-calls `plot.make_plot`, keeping detailed styling in `plot.py`.
+The visualization cell shows the scatterplot, frontier line and logarithmic axis
+directly. `plot.finish_plot` adds model annotations, budget guides and tick formatting.
 
 ## Sources and limits
 

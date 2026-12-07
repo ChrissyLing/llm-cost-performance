@@ -62,6 +62,7 @@ def verify():
     assert short["model"].equals(full["model"])
     assert np.array_equal(short["pareto"], full["pareto"])
     assert np.allclose(short["cost"], full["cost"])
+    assert str(short["task"].dtype) == "category"
     assert compact["choose"](short, 0) is None
     assert abs(compact["rho"] - r["main"]["rho"]) < 1e-12
     pdf = OUT / "pdf/UChicago_Programming_Supplement_Lingyun_Zhu_LLM.pdf"
@@ -71,9 +72,19 @@ def verify():
     for expected in ["0.766", "114", "14", "AI assistance"]:
         assert expected in text, expected
     for expected in ['sort_values("date")', 'pd.Series | None',
-                     'import matplotlib.pyplot as plt', 'best = choose(df, cap)']:
+                     'import matplotlib.pyplot as plt', 'best = choose(df, cap)',
+                     'ax.scatter', 'ax.plot', 'ax.set_xscale("log")',
+                     "best['model']", '14 + 1 - 6 = 9', 'n = 71', '0.748', '0.787']:
         assert expected in text, expected
     assert (OUT / "run_output.txt").read_text().count("\n") == 8
+    rows = (OUT / "run_output.txt").read_text().splitlines()[-5:]
+    positions = [[i for i, char in enumerate(row) if char == "|"] for row in rows]
+    assert all(p == positions[0] for p in positions)
+    figure = compact["fig"]
+    figure.canvas.draw()
+    renderer = figure.canvas.get_renderer()
+    hundred = next(t for t in figure.axes[0].get_xticklabels() if t.get_text() == "$100")
+    assert hundred.get_window_extent(renderer).x1 < figure.bbox.x1-2
     budget_text = text.split("Budget selection", 1)[1].split("Visualization", 1)[0]
     for label in ["Llama 4 Maverick", "deepseek-reasoner",
                   "gpt-5.2-2025-12-11_high", "gemini-3.1-pro-preview"]:

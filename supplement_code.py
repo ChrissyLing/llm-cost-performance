@@ -19,6 +19,7 @@ df["score"] = pd.to_numeric(df["score"].str.rstrip("%"), errors="coerce")
 for col in ["cost", "reason", "output"]:
     df[col] = pd.to_numeric(df[col], errors="coerce")
 df["included"] = df["included"].astype("boolean")
+df["task"] = df["task"].astype("category")
 df["model"] = df["model"].str.replace(r"\s+\d{2}/\d{2}/\d{4}$", "", regex=True)
 # April 1 is the last snapshot in this fixed source version.
 valid = (df["score"].between(0, 100) & (df["cost"] > 0)
@@ -57,14 +58,21 @@ def choose(df: pd.DataFrame, budget: float) -> pd.Series | None:
     return options.sort_values(["score", "cost", "model"],
                                ascending=[False, True, True]).iloc[0]
 
-print("cap USD | model | run USD | accuracy %")
+print(f"{'Cap $':<5} | {'Model':<28} | {'Run $':>8} | {'Score %':>7}")
 for cap in [0.1, 1, 10, 30]:
     best = choose(df, cap)
     if best is not None:
-        print(cap, best.model, round(best.cost, 4), best.score)
+        print(f"{cap:<5g} | {best['model']:<28} | "
+              f"{best['cost']:>8.4f} | {best['score']:>7.2f}")
 
 # %% Visualization
 import matplotlib.pyplot as plt
-from plot import make_plot
-fig = make_plot(df)  # Model labels and budget guides are in plot.py.
+from plot import finish_plot
+frontier = df.loc[df["pareto"]].sort_values("cost")
+dominated = df.loc[~df["pareto"]]
+fig, ax = plt.subplots(figsize=(7.4, 2.7))
+ax.scatter(dominated.cost, dominated.score, color="#A4B2C2", s=14)
+ax.plot(frontier.cost, frontier.score, "o-", color="#007F78")
+ax.set_xscale("log")
+finish_plot(ax, df, frontier)  # Labels and budget guides: plot.py.
 plt.show()
