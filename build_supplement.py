@@ -51,8 +51,9 @@ def execute_cells(cells):
             cell["number"] = number
         figure = namespace["fig"]
         (OUT / "figures").mkdir(parents=True, exist_ok=True)
-        figure.savefig(OUT / "figures/supplement_plot.pdf")
-        figure.savefig(OUT / "figures/supplement_plot.png", dpi=300)
+        with plt.rc_context({"pdf.fonttype": 42}):
+            figure.savefig(OUT / "figures/supplement_plot.pdf")
+            figure.savefig(OUT / "figures/supplement_plot.png", dpi=300)
         plt.close(figure)
     finally:
         os.chdir(old_cwd)
@@ -188,9 +189,11 @@ def build():
     top = draw_code(c, cells[4], top)
     # Keep the vector figure at its original dimensions.
     chart_top = top
-    chart_bottom = chart_top - 172.8
-    top = paragraph(c, "The step curve shows the best observed accuracy within each run-price budget. "
-                    "Some efficient points are visually close.", chart_bottom-3, 10, 12)-8
+    figure_page = PdfReader(OUT / "figures/supplement_plot.pdf").pages[0]
+    chart_bottom = chart_top - float(figure_page.mediabox.height)
+    top = paragraph(c, "Teal points are Pareto efficient. Dashed lines mark the four budgets. "
+                    "The connecting line is a visual guide; nearby points may overlap.",
+                    chart_bottom-3, 10, 12)-8
     top = paragraph(c, "Including the inconsistent record changes the frontier from 14 to 9; "
                     "a 12-month snapshot window gives 13. Full sensitivity checks are in the repository.",
                     top, 10.3, 13)-5
@@ -207,8 +210,7 @@ def build():
         raise ValueError(f"Page 2 overflow: {top}")
     c.save()
     reader = PdfReader(base)
-    figure_page = PdfReader(OUT / "figures/supplement_plot.pdf").pages[0]
-    reader.pages[1].merge_transformed_page(figure_page, Transformation().translate(70, chart_bottom))
+    reader.pages[1].merge_transformed_page(figure_page, Transformation().translate(40, chart_bottom))
     writer = PdfWriter()
     writer.append_pages_from_reader(reader)
     writer.add_metadata({"/Title": "LLM Cost-Performance Analysis",

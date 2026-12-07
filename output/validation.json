@@ -26,7 +26,7 @@
     "embedded_jetbrains_mono_code_9_to_10pt",
     "no_footer_or_page_numbers",
     "five_supplement_cells_executed",
-    "budget_model_outputs_appear_once",
+    "budget_section_outputs_appear_once",
     "syntax_highlighting_preserves_copyable_code",
     "complete_conversions_and_choose_call_in_pdf",
     "notebook_style_pdf_replaces_report_layout"
@@ -42,6 +42,7 @@
       10.5
     ],
     "footer": false,
-    "layout": "code followed by actual cell output"
+    "layout": "code followed by actual cell output",
+    "figure_style": "Annotated scatter with teal Pareto frontier, model labels and budget guides"
   }
 }

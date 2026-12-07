@@ -65,11 +65,6 @@ for cap in [0.1, 1, 10, 30]:
 
 # %% Visualization
 import matplotlib.pyplot as plt
-frontier = df.loc[df["pareto"]].sort_values("cost")
-curve = pd.concat([frontier, frontier.iloc[[-1]].assign(cost=df.cost.max())])
-fig, ax = plt.subplots(figsize=(7.2, 2.4))
-df.plot.scatter("cost", "score", logx=True, ax=ax, color="0.7")
-ax.step(curve.cost, curve.score, where="post", color="black")
-ax.set(xlabel="USD per GPQA run", ylabel="Accuracy (%)")
-plt.tight_layout()
+from plot import make_plot
+fig = make_plot(df)  # Model labels and budget guides are in plot.py.
 plt.show()

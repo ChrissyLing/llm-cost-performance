@@ -1,6 +1,7 @@
 """Draw the historical GPQA price-accuracy frontier."""
 import matplotlib
-matplotlib.use("Agg")
+if __name__ == "__main__":
+    matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.ticker import FuncFormatter
 from analysis import OUT, run

@@ -74,9 +74,10 @@ def verify():
                      'import matplotlib.pyplot as plt', 'best = choose(df, cap)']:
         assert expected in text, expected
     assert (OUT / "run_output.txt").read_text().count("\n") == 8
+    budget_text = text.split("Budget selection", 1)[1].split("Visualization", 1)[0]
     for label in ["Llama 4 Maverick", "deepseek-reasoner",
                   "gpt-5.2-2025-12-11_high", "gemini-3.1-pro-preview"]:
-        assert text.count(label) == 1, label
+        assert budget_text.count(label) == 1, label
     assert "Beyond the Leaderboard" not in text
     assert "PROGRAMMING SUPPLEMENT  |  PYTHON" not in text
     assert "1 / 2" not in text and "2 / 2" not in text
