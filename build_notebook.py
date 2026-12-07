@@ -20,7 +20,7 @@ def build():
     path = ROOT / "analysis.ipynb"
     notebook = json.loads(path.read_text())
     cells = [
-        cell("markdown", """# Beyond the Leaderboard: LLM Cost-Performance Trade-offs
+        cell("markdown", """# LLM Cost-Performance Analysis
 
 **Question:** Which configurations offer the highest GPQA-Diamond accuracy under a historical benchmark-run price cap?
 

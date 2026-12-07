@@ -4,9 +4,10 @@ A Python analysis of historical GPQA-Diamond accuracy and estimated inference co
 The question is simple: which model configuration gives the highest accuracy under a
 fixed benchmark-run budget?
 
-![Historical GPQA cost-performance frontier](output/figures/cost_performance.png)
+![Historical GPQA cost-performance frontier](output/figures/supplement_plot.png)
 
 [Two-page programming supplement](output/pdf/UChicago_Programming_Supplement_Lingyun_Zhu_LLM.pdf)
+ · [Matching notebook](programming_supplement.ipynb)
 
 ## Results
 
@@ -26,7 +27,7 @@ These are historical source estimates from different snapshot dates, ending Apri
 
 ## Run
 
-Python 3.12 was used for the saved run.
+Python 3.12 was used for the saved run. Run the commands from the repository root.
 
 ```bash
 python -m venv .venv
@@ -34,7 +35,7 @@ source .venv/bin/activate
 python -m pip install -r requirements-lock.txt
 python download_data.py
 python analysis.py
-python supplement_code.py
+MPLBACKEND=Agg python supplement_code.py
 python plot.py
 python build_supplement.py
 python verify.py
@@ -49,18 +50,23 @@ The complete upstream CSV is not redistributed here.
 |---|---|
 | `analysis.py` | Cleaning, Pareto function, budget selection, sensitivity analysis and CSV exports |
 | `supplement_code.py` | Small, self-contained analysis script used for the PDF excerpts |
+| `programming_supplement.ipynb` | The same five executable cells as the PDF, with saved outputs and figure |
 | `plot.py` | Matplotlib chart, budget guides and label annotations |
 | `analysis.ipynb` | Analysis notes and saved outputs |
-| `build_supplement.py` | Two-page PDF with selected code, actual output and a vector chart |
+| `build_supplement.py` | Notebook-style PDF with 9.3pt JetBrains Mono code, syntax colors and no page footer |
 | `verify.py` | Algorithm edge cases, independent frontier check and PDF consistency |
 | `SOURCE_NOTES.md` | Two upstream score spot-checks and the inconsistent record |
 | `output/results.json` | Numerical results, source revision and checksum |
-| `output/run_output.txt` | Actual output of the small analysis script |
+| `output/run_output.txt` | Actual printed output from the five supplement cells |
 | `output/tables/` | Main sample, frontier, budget selections and sensitivity results |
 
 The notebook's code cells were executed in sequence in a fresh Python namespace
 using `build_notebook.py`; a Jupyter server was not used for that saved execution.
 The notebook can also be run from the project folder in Jupyter or VS Code.
+The PDF and `programming_supplement.ipynb` are generated from the `# %%` cells in
+`supplement_code.py`. The PDF presents each cell next to its actual output. It
+embeds JetBrains Mono Regular, distributed with its SIL Open Font License in
+`assets/fonts/`. The unmodified font is included so the layout can be reproduced.
 
 ## Sources and limits
 

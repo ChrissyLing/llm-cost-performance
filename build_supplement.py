@@ -1,181 +1,222 @@
-"""Generate a vector chart and a two-page PDF using ReportLab."""
+"""Build a two-page PDF from executable notebook cells."""
 import contextlib
 import io
-import runpy
-import textwrap
-from reportlab.pdfgen import canvas
-from reportlab.lib import colors
-from reportlab.platypus import Paragraph, Table, TableStyle
-from reportlab.lib.styles import ParagraphStyle
-from analysis import ROOT, OUT, run
-from plot import save_plot
+import json
+import keyword
+import os
+import tokenize
+import warnings
+from pathlib import Path
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
 from pypdf import PdfReader, PdfWriter, Transformation
+from reportlab.lib.colors import HexColor
+from reportlab.lib.styles import ParagraphStyle
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
+from reportlab.pdfgen import canvas
+from reportlab.platypus import Paragraph
 
-NAVY = colors.HexColor("#172B45")
-TEAL = colors.HexColor("#007F78")
-GRAY = colors.HexColor("#526174")
-LIGHT = colors.HexColor("#E7EDF3")
-PAPER = colors.HexColor("#F5F8FB")
+from analysis import ROOT, OUT
+
+CODE_SIZE = 9.3
+CODE_LEADING = 11.8
+CODE_X = 79
+RIGHT = 577
+FONT = "JetBrainsMono"
 
 
-def para(c, text, x, top, width, size=9.2, leading=12.5, color=NAVY):
-    style = ParagraphStyle("p", fontName="Helvetica", fontSize=size,
-                           leading=leading, textColor=color)
+def read_cells():
+    source = (ROOT / "supplement_code.py").read_text()
+    cells = []
+    for section in source.split("# %% ")[1:]:
+        title, code = section.split("\n", 1)
+        cells.append({"title": title, "source": code.strip()})
+    return cells
+
+
+def execute_cells(cells):
+    namespace = {"__name__": "__notebook__"}
+    old_cwd = Path.cwd()
+    try:
+        os.chdir(ROOT)
+        for number, cell in enumerate(cells, 1):
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output), warnings.catch_warnings():
+                warnings.filterwarnings("ignore", message="FigureCanvasAgg is non-interactive.*")
+                exec(compile(cell["source"], f"supplement-cell-{number}", "exec"), namespace)
+            cell["output"] = output.getvalue().rstrip()
+            cell["number"] = number
+        figure = namespace["fig"]
+        (OUT / "figures").mkdir(parents=True, exist_ok=True)
+        figure.savefig(OUT / "figures/supplement_plot.pdf")
+        figure.savefig(OUT / "figures/supplement_plot.png", dpi=300)
+        plt.close(figure)
+    finally:
+        os.chdir(old_cwd)
+    template = json.loads((ROOT / "analysis.ipynb").read_text())
+    notebook_cells = [{"cell_type": "markdown", "metadata": {}, "id": "title",
+                       "source": ["# LLM Cost-Performance Analysis\n",
+                                  "GPQA-Diamond, historical price snapshots through April 1, 2026."]}]
+    for cell in cells:
+        notebook_cells.append({"cell_type": "code", "metadata": {},
+                               "id": f"cell-{cell['number']}",
+                               "source": cell["source"].splitlines(keepends=True),
+                               "execution_count": cell["number"],
+                               "outputs": ([{"output_type": "stream", "name": "stdout",
+                                            "text": cell["output"] + "\n"}]
+                                           if cell["output"] else [])})
+    import base64
+    notebook_cells[-1]["outputs"].append({
+        "output_type": "display_data", "metadata": {},
+        "data": {"image/png": base64.b64encode(
+            (OUT / "figures/supplement_plot.png").read_bytes()).decode()}})
+    template["cells"] = notebook_cells
+    template["metadata"]["execution"] = {"method": "Sequential Python execution in a fresh namespace",
+                                         "code_cells_executed": len(cells)}
+    (ROOT / "programming_supplement.ipynb").write_text(json.dumps(template, indent=1)+"\n")
+    (OUT / "run_output.txt").write_text(
+        "\n".join(cell["output"] for cell in cells if cell["output"]) + "\n")
+
+
+def paragraph(c, text, top, size=10.3, leading=13):
+    style = ParagraphStyle("body", fontName="Helvetica", fontSize=size, leading=leading)
     p = Paragraph(text, style)
-    _, h = p.wrap(width, 1000)
-    p.drawOn(c, x, top-h)
-    return top-h
+    _, height = p.wrap(541, 1000)
+    p.drawOn(c, 36, top-height)
+    return top-height
 
 
-def heading(c, label, x, y, width=528):
-    c.setFillColor(TEAL)
-    c.setFont("Helvetica-Bold", 10)
-    c.drawString(x, y, label)
-    c.setStrokeColor(LIGHT)
-    c.line(x, y-7, x+width, y-7)
-    return y-20
+def heading(c, title, top):
+    c.setFillColor(HexColor("#000000"))
+    c.setFont("Helvetica-Bold", 11.5)
+    c.drawString(36, top-11.5, title)
+    return top-22
 
 
-def footer(c, page):
-    c.setStrokeColor(LIGHT)
-    c.line(42, 35, 570, 35)
-    c.setFont("Helvetica", 7.5)
-    c.setFillColor(GRAY)
-    c.drawString(42, 22, "LINGYUN ZHU  |  PROGRAMMING SUPPLEMENT  |  PYTHON")
-    c.drawRightString(570, 22, str(page)+" / 2")
+def syntax_colors(source):
+    lines = source.splitlines()
+    colors = [["#000000"]*len(line) for line in lines]
+    for token in tokenize.generate_tokens(io.StringIO(source).readline):
+        color = None
+        if token.type == tokenize.COMMENT:
+            color = "#606060"
+        elif token.type == tokenize.STRING:
+            color = "#006400"
+        elif token.type == tokenize.NUMBER:
+            color = "#633080"
+        elif token.type == tokenize.NAME and keyword.iskeyword(token.string):
+            color = "#0000A0"
+        if color:
+            for row in range(token.start[0]-1, token.end[0]):
+                if row >= len(lines):
+                    continue
+                start = token.start[1] if row == token.start[0]-1 else 0
+                end = token.end[1] if row == token.end[0]-1 else len(lines[row])
+                colors[row][start:end] = [color]*(end-start)
+    return lines, colors
 
 
-def code_block(c, lines, top, size=7.5, leading=8.8):
-    height = len(lines) * leading + 12
-    c.setFillColor(PAPER)
-    c.roundRect(38, top-height+4, 536, height, 4, fill=1, stroke=0)
-    c.setFont("Courier", size)
-    for line in lines:
-        c.setFillColor(GRAY if line.lstrip().startswith("#") else NAVY)
-        c.drawString(45, top-5, line)
-        top -= leading
-    return top-19
+def draw_code(c, cell, top):
+    c.setFont("Helvetica", 8.5)
+    c.setFillColor(HexColor("#555555"))
+    c.drawString(36, top-CODE_SIZE, f"In [{cell['number']}]:")
+    lines, styles = syntax_colors(cell["source"])
+    for line, line_colors in zip(lines, styles):
+        width = pdfmetrics.stringWidth(line, FONT, CODE_SIZE)
+        if CODE_X + width > RIGHT:
+            raise ValueError(f"Code line is too long at {CODE_SIZE}pt: {line}")
+        text_object = c.beginText(CODE_X, top-CODE_SIZE)
+        text_object.setFont(FONT, CODE_SIZE)
+        offset = 0
+        while offset < len(line):
+            end = offset+1
+            while end < len(line) and line_colors[end] == line_colors[offset]:
+                end += 1
+            text = line[offset:end]
+            text_object.setFillColor(HexColor(line_colors[offset]))
+            text_object.textOut(text)
+            offset = end
+        c.drawText(text_object)
+        top -= CODE_LEADING
+    top -= 5
+    if cell["output"]:
+        c.setFont("Helvetica", 8.5)
+        c.setFillColor(HexColor("#555555"))
+        c.drawString(36, top-CODE_SIZE, "Out:")
+        c.setFont(FONT, CODE_SIZE)
+        c.setFillColor(HexColor("#000000"))
+        for line in cell["output"].splitlines():
+            if CODE_X + pdfmetrics.stringWidth(line, FONT, CODE_SIZE) > RIGHT:
+                raise ValueError(f"Output line is too long: {line}")
+            c.drawString(CODE_X, top-CODE_SIZE, line)
+            top -= CODE_LEADING
+        top -= 7
+    return top
 
 
 def build():
-    _, df, results = run()
-    save_plot(df)
-    (OUT / "pdf").mkdir(parents=True, exist_ok=True)
+    cells = read_cells()
+    execute_cells(cells)
+    font_path = ROOT / "assets/fonts/JetBrainsMono-Regular.ttf"
+    pdfmetrics.registerFont(TTFont(FONT, str(font_path)))
     temp = ROOT / "tmp/pdfs"
     temp.mkdir(parents=True, exist_ok=True)
-    base = temp / "supplement_base.pdf"
-    pdf = OUT / "pdf/UChicago_Programming_Supplement_Lingyun_Zhu_LLM.pdf"
+    base = temp / "notebook_base.pdf"
     c = canvas.Canvas(str(base), pagesize=(612, 792))
-    c.setTitle("LLM Cost-Performance Trade-offs | Lingyun Zhu")
+    c.setTitle("LLM Cost-Performance Analysis")
     c.setAuthor("Lingyun Zhu (AI-assisted project)")
-    c.setFillColor(NAVY)
-    c.setFont("Helvetica-Bold", 22)
-    c.drawString(42, 746, "Beyond the Leaderboard")
-    c.setFont("Helvetica", 10)
-    c.drawString(42, 728, "Historical LLM cost-performance trade-offs | GPQA-Diamond")
-    repo_file = ROOT / "repository_url.txt"
-    repo_url = repo_file.read_text().strip() if repo_file.exists() else None
-    top = 712
-    if repo_url:
-        top = para(c, f'<b>Code:</b> <link href="{repo_url}">{repo_url}</link>', 42, top, 528, 8.3, 10)-3
-    top = para(c, "<b>Question.</b> Which configurations maximize GPQA accuracy within a run-price cap? "
-               "166 observations yield 115 latest configurations; excluding one inconsistent row gives n = 114. "
-               "Selected code below; aliases, conversions, and exports are in the full script.",
-               42, top, 528, 8.7, 11)
-    top = heading(c, "01  DATA PREPARATION AND MODEL SELECTION", 42, top-15)+6
-    source = (ROOT / "supplement_code.py").read_text().splitlines()[1:]
-    source = source[:next(i for i, line in enumerate(source) if line.startswith('print(f'))]
-    alias_start = next(i for i, line in enumerate(source) if line.startswith('df = df.rename'))
-    alias_end = next(i for i, line in enumerate(source[alias_start:], alias_start)
-                     if line.endswith('})')) + 1
-    source[alias_start:alias_end] = ['# Column aliases omitted from this excerpt.']
-    convert = next(i for i, line in enumerate(source) if line.startswith('for col in'))
-    del source[convert:convert+2]
-    lines = []
-    for line in source:
-        if line or (lines and lines[-1]):
-            lines.append(line)
-    lines.remove('')
-    top = code_block(c, lines, top, 7.5, 8.6)
-    top = heading(c, "02  CORE PLOTTING LINES (MATPLOTLIB)", 42, top)+6
-    plot_source = (ROOT / "plot.py").read_text().splitlines()
-    a = next(i for i, line in enumerate(plot_source) if line.strip().startswith('frontier ='))
-    b = next(i for i, line in enumerate(plot_source) if 'ax.axvline' in line)+1
-    plot_lines = ['import matplotlib.pyplot as plt'] + textwrap.dedent('\n'.join(plot_source[a:b])).splitlines()
-    top = code_block(c, plot_lines, top, 7.2, 8.2)
-    top = heading(c, "03  OUTPUT FROM THE FULL SCRIPT", 42, top)+6
-    output = io.StringIO()
-    with contextlib.redirect_stdout(output):
-        runpy.run_path(str(ROOT / "supplement_code.py"))
-    (OUT / "run_output.txt").write_text(output.getvalue())
-    top = code_block(c, output.getvalue().strip().splitlines(), top, 7.2, 8.2)
-    if top + 11 < 43:  # Bottom of the output box must clear the footer.
-        raise ValueError(f"Page 1 is too full: {top}")
-    footer(c, 1)
+    c.setFont("Helvetica-Bold", 16)
+    c.drawString(36, 752, "LLM Cost-Performance Analysis")
+    c.setFont("Helvetica", 10.5)
+    c.drawString(36, 734, "Lingyun Zhu | Python Programming Supplement")
+    repo = (ROOT / "repository_url.txt").read_text().strip()
+    top = paragraph(c, f'<link href="{repo}">{repo}</link>', 723, 10, 12)-9
+    top = heading(c, "Data preparation", top)
+    top = draw_code(c, cells[0], top)
+    top = draw_code(c, cells[1], top)
+    top = heading(c, "Pareto frontier", top)
+    top = draw_code(c, cells[2], top)
+    if top < 27:
+        raise ValueError(f"Page 1 overflow: {top}")
     c.showPage()
-    c.setFillColor(NAVY)
-    c.setFont("Helvetica-Bold", 20)
-    c.drawString(42, 746, "Results and Decision Boundaries")
-    para(c, "Latest observed price per configuration by April 1, 2026 | n = 114", 42, 729, 528, 9, 12, GRAY)
-    # The vector Matplotlib chart is merged into this space after saving.
-    top = para(c, "<b>Figure 1.</b> Teal points are nondominated. Some nearby points overlap visually. "
-               "Dashed lines mark the four budgets; the frontier line is a visual guide. Prices span "
-               "April 2024 to April 2026, so this is a historical comparison, not a simultaneous market frontier.",
-               42, 459, 528, 8.1, 10.7, GRAY)
-    top = heading(c, "04  BUDGET-CONSTRAINED SELECTION", 42, top-16)
-    rows = [["Run-price cap", "Selected configuration", "Est. run USD", "Accuracy"]]
-    labels = {"gpt-5.2-2025-12-11_high": "GPT-5.2 (high)",
-              "gemini-3.1-pro-preview": "Gemini 3.1 Pro preview"}
-    for choice in results["budget_choices"]:
-        rows.append([f"${choice['budget']:g}", labels.get(choice["model"], choice["model"]),
-                     f"${choice['cost']:.4f}", f"{choice['score']:.2f}%"])
-    table = Table(rows, colWidths=[88, 242, 106, 92], rowHeights=[20]*5)
-    table.setStyle(TableStyle([
-        ("BACKGROUND", (0,0), (-1,0), NAVY), ("TEXTCOLOR", (0,0), (-1,0), colors.white),
-        ("FONTNAME", (0,0), (-1,0), "Helvetica-Bold"), ("FONTNAME", (0,1), (-1,-1), "Helvetica"),
-        ("FONTSIZE", (0,0), (-1,-1), 8.2), ("VALIGN", (0,0), (-1,-1), "MIDDLE"),
-        ("ROWBACKGROUNDS", (0,1), (-1,-1), [PAPER, colors.white]),
-        ("ALIGN", (2,0), (-1,-1), "RIGHT"),
-    ]))
-    table.wrap(528, 1000)
-    table.drawOn(c, 42, top-100)
-    top -= 119
-    top = heading(c, "05  FINDINGS, SENSITIVITY, AND LIMITS", 42, top)
-    top = para(c, "<b>Trade-off.</b> Cost and accuracy have Spearman rank correlation <b>0.766</b>. "
-               "Yet 100 of 114 configurations (87.7%) are dominated: another configuration costs no more "
-               "and scores at least as well, with one strict improvement. Exact cost-score ties remain "
-               "efficient; a higher price alone does not establish efficiency.", 42, top, 528, 8.8, 11.4)
-    top = para(c, "<b>Sensitivity.</b> Including the inconsistent GPT-5.2 medium row changes the frontier "
-               "from 14 to 9: its reported price and score dominate six previous frontier points "
-               "(14 + 1 - 6 = 9). Restricting snapshot age to 12 months gives n = 71, 13 frontier points, "
-               "and rho = 0.787; including the flagged row gives rho = 0.748. Correlation is stable; "
-               "exact frontier membership depends on data quality and time coverage.", 42, top-7, 528, 8.8, 11.4)
-    top = para(c, "<b>Limits and provenance.</b> The secondary dataset links Epoch AI evaluations with "
-               "Artificial Analysis price snapshots. Its card describes an anonymous submission; "
-               "publication status is not assumed. Two score spot-checks match Epoch AI (see source notes). "
-               "Run-cost normalization cannot be independently reconstructed from the CSV. Shared model "
-               "families, score uncertainty, stale prices, and omitted cache, latency, and deployment costs "
-               "limit interpretation. No causal claim or significance test is made.", 42, top-7, 528, 8.2, 10.7)
-    top = para(c, '<b>Sources.</b> <link href="https://huggingface.co/datasets/anonymous-noname/econ_eval">'
-               'The Price of Progress (econ_eval)</link>, revision 5e04088; '
-               '<link href="https://epoch.ai/data-insights/self-reported-gpqa">Epoch AI</link>; '
-               '<link href="https://artificialanalysis.ai/">Artificial Analysis</link>. '
-               'Downloaded Dec. 7, 2026. AI assistance: code development, analysis checks, and layout.',
-               42, top-8, 528, 7.5, 9.5, GRAY)
-    if top < 43:
-        raise ValueError(f"Page 2 is too full: {top}")
-    footer(c, 2)
+    top = heading(c, "Budget selection", 756)
+    top = draw_code(c, cells[3], top)
+    top = heading(c, "Visualization", top)
+    top = draw_code(c, cells[4], top)
+    # Keep the vector figure at its original dimensions.
+    chart_top = top
+    chart_bottom = chart_top - 172.8
+    top = paragraph(c, "The step curve shows the best observed accuracy within each run-price budget. "
+                    "Some efficient points are visually close.", chart_bottom-3, 10, 12)-8
+    top = paragraph(c, "Including the inconsistent record changes the frontier from 14 to 9; "
+                    "a 12-month snapshot window gives 13. Full sensitivity checks are in the repository.",
+                    top, 10.3, 13)-5
+    top = paragraph(c, "Prices are historical source estimates from different dates. Run-cost normalization "
+                    "could not be independently reconstructed. Shared model families and benchmark "
+                    "uncertainty limit interpretation.", top, 10.3, 13)-7
+    top = paragraph(c, '<b>Data:</b> <link href="https://huggingface.co/datasets/anonymous-noname/econ_eval">'
+                    'econ_eval</link>, revision 5e04088 (downloaded Dec. 7, 2026); upstream '
+                    '<link href="https://epoch.ai/benchmarks">Epoch AI</link> and '
+                    '<link href="https://artificialanalysis.ai/">Artificial Analysis</link>. '
+                    'Publication status is not independently established.', top, 9.3, 11.5)-4
+    top = paragraph(c, "AI assistance: code development, analysis checks, and layout.", top, 9.3, 11.5)
+    if top < 27:
+        raise ValueError(f"Page 2 overflow: {top}")
     c.save()
     reader = PdfReader(base)
-    plot_page = PdfReader(OUT / "figures/cost_performance.pdf").pages[0]
-    reader.pages[1].merge_transformed_page(plot_page, Transformation().translate(39, 470))
+    figure_page = PdfReader(OUT / "figures/supplement_plot.pdf").pages[0]
+    reader.pages[1].merge_transformed_page(figure_page, Transformation().translate(70, chart_bottom))
     writer = PdfWriter()
     writer.append_pages_from_reader(reader)
-    writer.add_metadata({"/Title": "LLM Cost-Performance Trade-offs | Lingyun Zhu",
+    writer.add_metadata({"/Title": "LLM Cost-Performance Analysis",
                          "/Author": "Lingyun Zhu (AI-assisted project)"})
-    with pdf.open("wb") as stream:
+    path = OUT / "pdf/UChicago_Programming_Supplement_Lingyun_Zhu_LLM.pdf"
+    with path.open("wb") as stream:
         writer.write(stream)
-    print(pdf.relative_to(ROOT))
+    print(path.relative_to(ROOT))
 
 
 if __name__ == "__main__":

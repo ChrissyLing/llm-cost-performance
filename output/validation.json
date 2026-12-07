@@ -21,8 +21,27 @@
     "both_final_pages_rendered_and_visually_reviewed",
     "all_previous_analysis_results_unchanged",
     "flagged_record_dominates_six_previous_frontier_points",
-    "matplotlib_plot_and_five_line_actual_output_in_pdf",
     "source_score_spot_checks_documented",
-    "pdf_copyable_file_date_and_pipe_symbols_verified"
-  ]
+    "pdf_copyable_file_date_and_pipe_symbols_verified",
+    "embedded_jetbrains_mono_code_9_to_10pt",
+    "no_footer_or_page_numbers",
+    "five_supplement_cells_executed",
+    "budget_model_outputs_appear_once",
+    "syntax_highlighting_preserves_copyable_code",
+    "complete_conversions_and_choose_call_in_pdf",
+    "notebook_style_pdf_replaces_report_layout"
+  ],
+  "pdf_design": {
+    "title": "LLM Cost-Performance Analysis",
+    "code_font": "JetBrains Mono Regular",
+    "code_size_pt": 9.3,
+    "code_leading_pt": 11.8,
+    "body_size_pt": [
+      10,
+      10.3,
+      10.5
+    ],
+    "footer": false,
+    "layout": "code followed by actual cell output"
+  }
 }

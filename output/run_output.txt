@@ -1,4 +1,7 @@
-n=114, frontier=14, rho=0.766
+(339, 17)
+114 configurations; 1 inconsistent row excluded
+14 efficient configurations; rho = 0.766
+cap USD | model | run USD | accuracy %
 0.1 Llama 4 Maverick 0.0431 67.0
 1 deepseek-reasoner 0.6175 83.42
 10 gpt-5.2-2025-12-11_high 9.6147 88.19

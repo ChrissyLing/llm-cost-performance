@@ -2,7 +2,12 @@
 import contextlib
 import hashlib
 import io
+import os
 import runpy
+import warnings
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from pypdf import PdfReader
@@ -43,8 +48,15 @@ def verify():
     assert efficient_names == set(d.loc[d["pareto"], "model"])
     scores = [select_under_budget(d, cap)["score"] for cap in sorted(d["cost"].unique())]
     assert np.all(np.diff(scores) >= 0)
-    with contextlib.redirect_stdout(io.StringIO()):
-        compact = runpy.run_path(str(ROOT / "supplement_code.py"))
+    old_cwd = os.getcwd()
+    try:
+        os.chdir(ROOT)
+        with contextlib.redirect_stdout(io.StringIO()), warnings.catch_warnings():
+            warnings.filterwarnings("ignore", message="FigureCanvasAgg is non-interactive.*")
+            compact = runpy.run_path(str(ROOT / "supplement_code.py"))
+    finally:
+        plt.close("all")
+        os.chdir(old_cwd)
     short = compact["df"].sort_values("model").reset_index(drop=True)
     full = d.sort_values("model").reset_index(drop=True)
     assert short["model"].equals(full["model"])
@@ -56,12 +68,25 @@ def verify():
     reader = PdfReader(pdf)
     assert len(reader.pages) == 2
     text = "\n".join(page.extract_text() for page in reader.pages)
-    for expected in ["0.766", "114", "14", "87.7%", "AI assistance"]:
+    for expected in ["0.766", "114", "14", "AI assistance"]:
         assert expected in text, expected
-    for expected in ['__file__', 'sort_values("date")', 'pd.Series | None',
-                     'import matplotlib.pyplot as plt', '14 + 1 - 6 = 9']:
+    for expected in ['sort_values("date")', 'pd.Series | None',
+                     'import matplotlib.pyplot as plt', 'best = choose(df, cap)']:
         assert expected in text, expected
-    assert (OUT / "run_output.txt").read_text().count("\n") == 5
+    assert (OUT / "run_output.txt").read_text().count("\n") == 8
+    for label in ["Llama 4 Maverick", "deepseek-reasoner",
+                  "gpt-5.2-2025-12-11_high", "gemini-3.1-pro-preview"]:
+        assert text.count(label) == 1, label
+    assert "Beyond the Leaderboard" not in text
+    assert "PROGRAMMING SUPPLEMENT  |  PYTHON" not in text
+    assert "1 / 2" not in text and "2 / 2" not in text
+    code_sizes = []
+    def inspect_font(text, cm, tm, font, size):
+        if text.strip() and font and "JetBrainsMono" in str(font.get("/BaseFont", "")):
+            code_sizes.append(size)
+    for page in reader.pages:
+        page.extract_text(visitor_text=inspect_font)
+    assert code_sizes and all(9 <= size <= 10 for size in code_sizes)
     print("PASS: source hash; Pareto ties/dominance; budget boundaries; independent frontier check;")
     print("      budget monotonicity; full/printed code parity; two-page PDF and numerical consistency.")
 
