@@ -1,0 +1,5 @@
+budget,model,score,cost
+0.1,Llama 4 Maverick,67.0,0.0430598
+1.0,deepseek-reasoner,83.42,0.617477245
+10.0,gpt-5.2-2025-12-11_high,88.19,9.614702125
+30.0,gemini-3.1-pro-preview,94.1,13.34207675

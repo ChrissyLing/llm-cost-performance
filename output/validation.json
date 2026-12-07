@@ -1,0 +1,28 @@
+{
+  "status": "passed",
+  "python": "3.12.16",
+  "packages": {
+    "numpy": "2.3.5",
+    "pandas": "2.2.3",
+    "reportlab": "4.4.9",
+    "pypdf": "6.21.4",
+    "matplotlib": "3.10.9"
+  },
+  "checks": [
+    "pinned_source_sha256",
+    "pareto_ties_and_dominance",
+    "independent_sorted_frontier",
+    "budget_boundaries_and_monotonicity",
+    "compact_code_matches_full_analysis",
+    "notebook_5_code_cells_executed_sequentially_in_fresh_python_namespace",
+    "pdf_exactly_two_pages",
+    "pdf_numerical_consistency",
+    "pdf_text_within_page_bounds",
+    "both_final_pages_rendered_and_visually_reviewed",
+    "all_previous_analysis_results_unchanged",
+    "flagged_record_dominates_six_previous_frontier_points",
+    "matplotlib_plot_and_five_line_actual_output_in_pdf",
+    "source_score_spot_checks_documented",
+    "pdf_copyable_file_date_and_pipe_symbols_verified"
+  ]
+}

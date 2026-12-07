@@ -1,0 +1,80 @@
+{
+  "data_sha256": "c15379476d6e1934f21c887128561bbcbc37380388a1c20f0c99c04df6f9cd9d",
+  "hf_revision": "5e04088c7c89ed5b3f82786a67802255835c6b60",
+  "download_date": "2026-12-07",
+  "analysis_cutoff": "2026-04-01",
+  "raw_rows": 339,
+  "benchmark_counts": {
+    "AIME": 140,
+    "GPQA-Diamond": 166,
+    "SWE-Bench Verified": 33
+  },
+  "gpqa_rows": 166,
+  "gpqa_invalid_required_fields": 0,
+  "gpqa_exact_duplicates": 0,
+  "latest_configurations": 115,
+  "historical_snapshots_removed": 51,
+  "quarantined_configurations": 1,
+  "main": {
+    "scenario": "main",
+    "n": 114,
+    "frontier": 14,
+    "dominated": 100,
+    "rho": 0.7663796323404507
+  },
+  "former_frontier_points_dominated_by_flagged_record": 6,
+  "min_snapshot": "2024-04-01",
+  "max_snapshot": "2026-04-01",
+  "median_snapshot_age_months": 11.0,
+  "output_unit_price_vs_run_price_rho": 0.8697187824379508,
+  "unit_price_reversal_ordered_pairs": 828,
+  "budget_choices": [
+    {
+      "budget": 0.1,
+      "model": "Llama 4 Maverick",
+      "score": 67.0,
+      "cost": 0.0430598
+    },
+    {
+      "budget": 1,
+      "model": "deepseek-reasoner",
+      "score": 83.42,
+      "cost": 0.617477245
+    },
+    {
+      "budget": 10,
+      "model": "gpt-5.2-2025-12-11_high",
+      "score": 88.19,
+      "cost": 9.614702125
+    },
+    {
+      "budget": 30,
+      "model": "gemini-3.1-pro-preview",
+      "score": 94.1,
+      "cost": 13.34207675
+    }
+  ],
+  "sensitivity": [
+    {
+      "scenario": "Latest per configuration; quarantine inconsistency",
+      "n": 114,
+      "frontier": 14,
+      "dominated": 100,
+      "rho": 0.7663796323404507
+    },
+    {
+      "scenario": "Include inconsistent record",
+      "n": 115,
+      "frontier": 9,
+      "dominated": 106,
+      "rho": 0.7475014507113323
+    },
+    {
+      "scenario": "Restrict snapshot age to at most 12 months",
+      "n": 71,
+      "frontier": 13,
+      "dominated": 58,
+      "rho": 0.7871145211139403
+    }
+  ]
+}

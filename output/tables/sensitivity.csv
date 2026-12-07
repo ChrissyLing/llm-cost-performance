@@ -1,0 +1,4 @@
+scenario,n,frontier,dominated,rho
+Latest per configuration; quarantine inconsistency,114,14,100,0.7663796323404507
+Include inconsistent record,115,9,106,0.7475014507113323
+Restrict snapshot age to at most 12 months,71,13,58,0.7871145211139403

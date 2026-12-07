@@ -1,0 +1,9 @@
+.venv/
+.plotvenv/
+.plotdeps/
+*.zip
+__pycache__/
+tmp/
+data/combined_benchmark_price_data.csv
+data/DATASET_CARD.md
+data/hf_metadata.json
