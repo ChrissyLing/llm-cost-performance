@@ -41,8 +41,8 @@ def finish_plot(ax, df, frontier):
         "Llama 4 Maverick": (5, -16, "Llama 4 Maverick"),
         "Qwen3 235B A22B 2507 (Reasoning)": (-60, 18, "Qwen3 235B 2507"),
         "deepseek-reasoner": (-25, 16, "deepseek-reasoner"),
-        "gpt-5.2-2025-12-11_high": (-62, 24, "GPT-5.2 (high)"),
-        "gemini-3.1-pro-preview": (-10, 8, "Gemini 3.1 Pro preview"),
+        "gpt-5.2-2025-12-11_high": (-80, 30, "GPT-5.2 (high)"),
+        "gemini-3.1-pro-preview": (10, 12, "Gemini 3.1 Pro preview"),
     }
     for _, row in frontier.iterrows():
         if row["model"] not in labels:
@@ -50,7 +50,7 @@ def finish_plot(ax, df, frontier):
         dx, dy, name = labels[row["model"]]
         ax.annotate(name, (row["cost"], row["score"]), xytext=(dx, dy),
                     textcoords="offset points", fontsize=7, color="#172B45",
-                    ha="right" if row["model"] == "gemini-3.1-pro-preview" else "left",
+                    ha="left",
                     arrowprops={"arrowstyle": "-", "color": "#8091A2", "lw": 0.5})
     ax.legend(loc="upper left", fontsize=7, frameon=False, ncol=2)
     ax.figure.tight_layout(pad=1.0)

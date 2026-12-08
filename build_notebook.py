@@ -49,7 +49,7 @@ print(quarantined[['model', 'output_tokens', 'reasoning_tokens', 'reasoning_in_o
 A configuration is dominated if another costs no more and scores at least as well, with one strict improvement. The function checks each point against the other observations. Exact ties stay on the frontier."""),
         cell("code", """df['pareto'] = pareto_mask(df)
 rho = spearman(df)
-print(f'n={len(df)}, frontier={df.pareto.sum()}, dominated={(~df.pareto).sum()}, rho={rho:.6f}')
+print(f'n={len(df)}, frontier={df.pareto.sum()}, dominated={(~df.pareto).sum()}, Spearman rho={rho:.6f}')
 print(df.loc[df.pareto, ['model', 'cost', 'score']].sort_values('cost').to_string(index=False))"""),
         cell("markdown", """## 3. Select under a budget
 
@@ -76,7 +76,7 @@ build()"""),
 
 ## 5. Interpretation and limits
 
-Cost and accuracy rank together positively (rho ≈ 0.766), but 100/114 configurations are dominated. The existence of a positive trade-off does not imply that a more expensive configuration is efficient. Including the inconsistent record reduces frontier points from 14 to 9; exact membership therefore depends on source quality. The 12-month restriction leaves 71 configurations and 13 frontier points.
+Cost and accuracy rank together positively (Spearman rho ≈ 0.766), but 100/114 configurations are dominated. The existence of a positive trade-off does not imply that a more expensive configuration is efficient. Including the inconsistent record reduces frontier points from 14 to 9; exact membership therefore depends on source quality. The 12-month restriction leaves 71 configurations and 13 frontier points.
 
 Shared model families violate an independent-observation interpretation, so no significance test or causal explanation is offered. The dataset omits latency, enterprise contracts, self-hosting costs and, for GPQA, cache cost. Run-count normalization cannot be independently verified from the CSV. Published scores have evaluation uncertainty that is not represented by this deterministic frontier. New prices or corrected observations can change selections.
 

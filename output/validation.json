@@ -39,7 +39,13 @@
     "research_question_and_score_cost_units_in_pdf",
     "two_real_model_records_printed",
     "one_dollar_budget_example_generated_from_choose",
-    "previous_analysis_results_unchanged_after_context_addition"
+    "previous_analysis_results_unchanged_after_context_addition",
+    "historical_gpqa_benchmark_run_budget_in_intro",
+    "spearman_rho_explicit_in_printed_output",
+    "printed_pareto_function_edge_cases",
+    "full_ai_assistance_statement_retained",
+    "gpt_and_gemini_label_boxes_separated_and_clear_of_points",
+    "numerical_results_unchanged_after_final_polish"
   ],
   "pdf_design": {
     "title": "LLM Cost-Performance Analysis",
@@ -53,6 +59,6 @@
     ],
     "footer": false,
     "layout": "code followed by actual cell output",
-    "figure_style": "Annotated teal frontier; Qwen3 and GPT-5.2 labels above points; right tick verified"
+    "figure_style": "Annotated teal frontier; GPT-5.2 and Gemini labels separated with leaders; right tick verified"
   }
 }

@@ -46,7 +46,7 @@ def pareto_mask(df: pd.DataFrame) -> np.ndarray:
 
 df["pareto"] = pareto_mask(df)
 rho = df["cost"].rank().corr(df["score"].rank())
-print(f"{df['pareto'].sum()} efficient configurations; rho = {rho:.3f}")
+print(f"{df['pareto'].sum()} efficient configurations; Spearman rho = {rho:.3f}")
 
 # %% Budget selection
 def choose(df: pd.DataFrame, budget: float) -> pd.Series | None:

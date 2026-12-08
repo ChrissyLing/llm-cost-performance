@@ -26,9 +26,9 @@ CODE_LEADING = 11.8
 CODE_X = 79
 RIGHT = 577
 FONT = "JetBrainsMono"
-INTRO = ("For a fixed inference budget, which LLM offers the highest accuracy? "
-         "Scores are GPQA-Diamond science-question accuracy (%); costs are estimated "
-         "USD per full benchmark run.")
+INTRO = ("Under a historical GPQA-Diamond benchmark-run budget, which LLM configuration "
+         "offers the highest accuracy? Scores are science-question accuracy (%); "
+         "costs are estimated USD per full benchmark run.")
 
 
 def read_cells():

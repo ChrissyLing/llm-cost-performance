@@ -58,6 +58,9 @@ def verify():
         plt.close("all")
         os.chdir(old_cwd)
     short = compact["df"].sort_values("model").reset_index(drop=True)
+    # Check the function printed in the supplement on the same edge cases.
+    assert compact["pareto_mask"](fixture).tolist() == pareto_mask(fixture).tolist()
+    assert compact["pareto_mask"](fixture.iloc[:0]).size == 0
     full = d.sort_values("model").reset_index(drop=True)
     assert short["model"].equals(full["model"])
     assert np.array_equal(short["pareto"], full["pareto"])
@@ -69,7 +72,8 @@ def verify():
     reader = PdfReader(pdf)
     assert len(reader.pages) == 2
     text = "\n".join(page.extract_text() for page in reader.pages)
-    for expected in ["0.766", "114", "14", "AI assistance"]:
+    for expected in ["Spearman rho = 0.766", "114", "14",
+                     "AI assistance: code development, analysis checks, and layout."]:
         assert expected in text, expected
     for expected in ['sort_values("date")', 'pd.Series | None',
                      'import matplotlib.pyplot as plt', 'best = choose(df, cap)',
@@ -78,7 +82,7 @@ def verify():
         assert expected in text, expected
     assert (OUT / "run_output.txt").read_text().count("\n") == 10
     prose = " ".join(text.split())
-    for expected in ["For a fixed inference budget", "science-question accuracy",
+    for expected in ["historical GPQA-Diamond benchmark-run budget", "science-question accuracy",
                      "At a $1 cap per benchmark run", "highest-scoring option within budget"]:
         assert expected in prose, expected
     for name in compact["df"].head(2)["model"]:

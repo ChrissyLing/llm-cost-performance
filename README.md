@@ -1,6 +1,6 @@
 # LLM cost-performance trade-offs
 
-A Python analysis of historical GPQA-Diamond accuracy and estimated inference costs.
+A Python analysis of historical GPQA-Diamond accuracy and estimated benchmark-run costs.
 The question is simple: which model configuration gives the highest accuracy under a
 fixed benchmark-run budget?
 The two-page supplement defines the score and cost units, prints two real model
