@@ -35,7 +35,11 @@
     "category_dtype_preserved",
     "sensitivity_values_and_frontier_equation_in_pdf",
     "qwen_and_gpt_label_boxes_clear_of_points",
-    "100_dollar_tick_inside_figure_and_page"
+    "100_dollar_tick_inside_figure_and_page",
+    "research_question_and_score_cost_units_in_pdf",
+    "two_real_model_records_printed",
+    "one_dollar_budget_example_generated_from_choose",
+    "previous_analysis_results_unchanged_after_context_addition"
   ],
   "pdf_design": {
     "title": "LLM Cost-Performance Analysis",

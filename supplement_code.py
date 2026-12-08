@@ -4,7 +4,6 @@ import numpy as np
 import pandas as pd
 
 raw = pd.read_csv("data/combined_benchmark_price_data.csv")
-print(raw.shape)
 
 # %% Clean GPQA observations
 # Release Date is a price snapshot, not the model's release date.
@@ -32,12 +31,12 @@ df = df.sort_values("date").drop_duplicates("model", keep="last")
 bad = df["included"].fillna(False) & (df["reason"] > df["output"])
 df = df.loc[~bad].copy()
 print(f"{len(df)} configurations; {bad.sum()} inconsistent row excluded")
+print(df[["model", "score", "cost"]].head(2).round(4).to_string(index=False))
 
 # %% Pareto frontier
 def pareto_mask(df: pd.DataFrame) -> np.ndarray:
     """Keep nondominated points, including exact cost-score ties."""
-    costs = df["cost"].to_numpy()
-    scores = df["score"].to_numpy()
+    costs, scores = df["cost"].to_numpy(), df["score"].to_numpy()
     keep = []
     for cost, score in zip(costs, scores):
         dominated = ((costs <= cost) & (scores >= score)

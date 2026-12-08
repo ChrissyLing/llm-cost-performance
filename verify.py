@@ -76,7 +76,13 @@ def verify():
                      'ax.scatter', 'ax.plot', 'ax.set_xscale("log")',
                      "best['model']", '14 + 1 - 6 = 9', 'n = 71', '0.748', '0.787']:
         assert expected in text, expected
-    assert (OUT / "run_output.txt").read_text().count("\n") == 8
+    assert (OUT / "run_output.txt").read_text().count("\n") == 10
+    prose = " ".join(text.split())
+    for expected in ["For a fixed inference budget", "science-question accuracy",
+                     "At a $1 cap per benchmark run", "highest-scoring option within budget"]:
+        assert expected in prose, expected
+    for name in compact["df"].head(2)["model"]:
+        assert name in text, name
     rows = (OUT / "run_output.txt").read_text().splitlines()[-5:]
     positions = [[i for i, char in enumerate(row) if char == "|"] for row in rows]
     assert all(p == positions[0] for p in positions)
@@ -85,7 +91,7 @@ def verify():
     renderer = figure.canvas.get_renderer()
     hundred = next(t for t in figure.axes[0].get_xticklabels() if t.get_text() == "$100")
     assert hundred.get_window_extent(renderer).x1 < figure.bbox.x1-2
-    budget_text = text.split("Budget selection", 1)[1].split("Visualization", 1)[0]
+    budget_text = text.split("Budget selection", 1)[1].split("At a $1 cap", 1)[0]
     for label in ["Llama 4 Maverick", "deepseek-reasoner",
                   "gpt-5.2-2025-12-11_high", "gemini-3.1-pro-preview"]:
         assert budget_text.count(label) == 1, label

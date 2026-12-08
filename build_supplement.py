@@ -26,6 +26,9 @@ CODE_LEADING = 11.8
 CODE_X = 79
 RIGHT = 577
 FONT = "JetBrainsMono"
+INTRO = ("For a fixed inference budget, which LLM offers the highest accuracy? "
+         "Scores are GPQA-Diamond science-question accuracy (%); costs are estimated "
+         "USD per full benchmark run.")
 
 
 def read_cells():
@@ -58,9 +61,11 @@ def execute_cells(cells):
     finally:
         os.chdir(old_cwd)
     template = json.loads((ROOT / "analysis.ipynb").read_text())
+    best = namespace["choose"](namespace["df"], 1.0)
+    example = (f"At a $1 cap per benchmark run, {best['model']} "
+               "is the highest-scoring option within budget.")
     notebook_cells = [{"cell_type": "markdown", "metadata": {}, "id": "title",
-                       "source": ["# LLM Cost-Performance Analysis\n",
-                                  "GPQA-Diamond, historical price snapshots through April 1, 2026."]}]
+                       "source": ["# LLM Cost-Performance Analysis\n\n", INTRO]}]
     for cell in cells:
         notebook_cells.append({"cell_type": "code", "metadata": {},
                                "id": f"cell-{cell['number']}",
@@ -69,6 +74,9 @@ def execute_cells(cells):
                                "outputs": ([{"output_type": "stream", "name": "stdout",
                                             "text": cell["output"] + "\n"}]
                                            if cell["output"] else [])})
+        if cell["number"] == 4:
+            notebook_cells.append({"cell_type": "markdown", "metadata": {},
+                                   "id": "budget-example", "source": [example]})
     import base64
     notebook_cells[-1]["outputs"].append({
         "output_type": "display_data", "metadata": {},
@@ -80,6 +88,7 @@ def execute_cells(cells):
     (ROOT / "programming_supplement.ipynb").write_text(json.dumps(template, indent=1)+"\n")
     (OUT / "run_output.txt").write_text(
         "\n".join(cell["output"] for cell in cells if cell["output"]) + "\n")
+    return example
 
 
 def paragraph(c, text, top, size=10.3, leading=13):
@@ -160,7 +169,7 @@ def draw_code(c, cell, top):
 
 def build():
     cells = read_cells()
-    execute_cells(cells)
+    example = execute_cells(cells)
     font_path = ROOT / "assets/fonts/JetBrainsMono-Regular.ttf"
     pdfmetrics.registerFont(TTFont(FONT, str(font_path)))
     temp = ROOT / "tmp/pdfs"
@@ -175,6 +184,7 @@ def build():
     c.drawString(36, 734, "Lingyun Zhu | Python Programming Supplement")
     repo = (ROOT / "repository_url.txt").read_text().strip()
     top = paragraph(c, f'<link href="{repo}">{repo}</link>', 723, 10, 12)-9
+    top = paragraph(c, INTRO, top, 10.3, 13)-5
     top = heading(c, "Data preparation", top)
     top = draw_code(c, cells[0], top)
     top = draw_code(c, cells[1], top)
@@ -185,6 +195,7 @@ def build():
     c.showPage()
     top = heading(c, "Budget selection", 756)
     top = draw_code(c, cells[3], top)
+    top = paragraph(c, example, top, 10.3, 13)
     top = heading(c, "Visualization", top)
     top = draw_code(c, cells[4], top)
     # Keep the vector figure at its original dimensions.
@@ -201,11 +212,11 @@ def build():
                     "was not independently reconstructed. Shared model families and score uncertainty "
                     "limit interpretation.", top, 10.3, 13)-3
     top = paragraph(c, '<b>Data:</b> <link href="https://huggingface.co/datasets/anonymous-noname/econ_eval">'
-                    'econ_eval</link>, revision 5e04088 (downloaded Dec. 7, 2026); upstream '
+                    'econ_eval</link> (5e04088; downloaded Dec. 7, 2026), combining '
                     '<link href="https://epoch.ai/benchmarks">Epoch AI</link> and '
-                    '<link href="https://artificialanalysis.ai/">Artificial Analysis</link>. '
-                    'Publication status is not independently established. Two score spot-checks match '
-                    'Epoch AI: Llama 4 Maverick (67.0%) and Qwen3 235B (70.7%); see source notes.',
+                    '<link href="https://artificialanalysis.ai/">Artificial Analysis</link> data. '
+                    'Score spot-checks: Llama 4 Maverick 67.0%, Qwen3 235B 70.7%. '
+                    'Publication status unverified; see source notes.',
                     top, 9.3, 11.5)-4
     top = paragraph(c, "AI assistance: code development, analysis checks, and layout.", top, 9.3, 11.5)
     if top < 27:

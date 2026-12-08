@@ -1,5 +1,7 @@
-(339, 17)
 114 configurations; 1 inconsistent row excluded
+         model  score   cost
+         GPT-4  30.65 4.1762
+Claude 3 Haiku  36.49 0.1000
 14 efficient configurations; rho = 0.766
 Cap $ | Model                        |    Run $ | Score %
 0.1   | Llama 4 Maverick             |   0.0431 |   67.00
